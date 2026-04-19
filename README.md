@@ -1,4 +1,4 @@
-# Operations Agentic AI
+# Dm Auto Agentic AI
 
 A demonstration of four integrated agent groups coordinated by a top-level orchestrator
 using the **ReAct** paradigm and five classic **agentic workflow patterns**.
