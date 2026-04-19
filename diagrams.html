@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Operations Agentic AI — Architecture &amp; Workflow Diagrams</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --fg: #c9d1d9;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.55;
+  }
+  header {
+    padding: 28px 40px 16px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
+  }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  main { padding: 24px 40px 60px; max-width: 1280px; margin: 0 auto; }
+  section.diagram {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 22px 0;
+    padding: 20px 24px;
+  }
+  section.diagram h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--accent);
+  }
+  section.diagram p.sub {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .mermaid {
+    background: #0b0f14;
+    border-radius: 6px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+  nav.toc {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin: 18px 0;
+  }
+  nav.toc h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase;}
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 30px; }
+  nav.toc a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  nav.toc a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Operations Agentic AI — Architecture &amp; Workflow Diagrams</h1>
+  <p>Reference diagrams covering the system architecture, the five workflow patterns, the ReAct loop, and data flow.</p>
+</header>
+<main>
+
+<nav class="toc">
+  <h3>Contents</h3>
+  <ol>
+    <li><a href="#d1">System Architecture</a></li>
+    <li><a href="#d2">Agent Group Responsibilities</a></li>
+    <li><a href="#d3">Routing Pattern</a></li>
+    <li><a href="#d4">Orchestrator-Workers Pattern</a></li>
+    <li><a href="#d5">Parallelization Pattern</a></li>
+    <li><a href="#d6">Prompt-Chaining Pipeline</a></li>
+    <li><a href="#d7">Evaluator-Optimiser Pattern</a></li>
+    <li><a href="#d8">ReAct Loop (single agent)</a></li>
+    <li><a href="#d9">Data Flow</a></li>
+    <li><a href="#d10">Lease-Return End-to-End Sequence</a></li>
+  </ol>
+</nav>
+
+<section id="d1" class="diagram">
+  <h2>1. System Architecture</h2>
+  <p class="sub">Top-down view: orchestrator, shared core, four specialist agent groups, and synthetic data store.</p>
+  <div class="mermaid">
+flowchart TB
+  UI[CLI / Dashboard UI]
+  ORC[OperationsAgenticAI<br/>top-level orchestrator]
+  subgraph Patterns [Workflow Patterns]
+    P1[Routing]
+    P2[Orchestrator-Workers]
+    P3[Parallelization]
+    P4[Prompt Chaining]
+    P5[Evaluator-Optimiser]
+  end
+  subgraph Agents [Specialist Agent Groups]
+    A1[Remarketing Agent]
+    A2[Service &amp; Ops Agent]
+    A3[Procurement Agent]
+    A4[Sales &amp; Pricing Agent]
+  end
+  subgraph Core [Shared Core]
+    C1[ReAct Engine]
+    C2[Tool Registry]
+    C3[LLM Client<br/>Mock / Anthropic]
+  end
+  subgraph Data [Data &amp; Analysis]
+    D1[Synthetic Data<br/>fleet/customers/suppliers]
+    D2[Pattern Analyzer<br/>driving-style + anomalies]
+  end
+  UI --> ORC
+  ORC --> Patterns
+  Patterns --> Agents
+  Agents --> Core
+  Agents --> Data
+  D2 --> Agents
+  D1 --> D2
+  </div>
+</section>
+
+<section id="d2" class="diagram">
+  <h2>2. Agent Group Responsibilities</h2>
+  <p class="sub">Each agent owns a narrow set of tools and a domain responsibility.</p>
+  <div class="mermaid">
+flowchart LR
+  subgraph Remarketing
+    R1[vehicle_history]
+    R2[auction_price]
+    R3[telematics]
+    R4[anomaly_detector]
+  end
+  subgraph ServiceOps
+    S1[maintenance_history]
+    S2[vehicle_history]
+    S3[telematics]
+  end
+  subgraph Procurement
+    P1[supplier_catalog]
+  end
+  subgraph SalesPricing
+    SP1[market_pricing]
+    SP2[auction_price]
+    SP3[customer_profile]
+    SP4[vehicle_history]
+  end
+  Remarketing --> Out1[Disposition Channel]
+  ServiceOps --> Out2[Urgency + Parts]
+  Procurement --> Out3[Procurement Plan]
+  SalesPricing --> Out4[List + Offer Price]
+  </div>
+</section>
+
+<section id="d3" class="diagram">
+  <h2>3. Routing Pattern</h2>
+  <p class="sub">Classify the incoming task by keywords and dispatch to a single specialist.</p>
+  <div class="mermaid">
+flowchart LR
+  Q[User task] --> R{Router<br/>keyword score}
+  R -- listing / price --> SP[Sales &amp; Pricing Agent]
+  R -- service / repair --> SO[Service &amp; Ops Agent]
+  R -- supplier / part --> PR[Procurement Agent]
+  R -- lease end / resell --> RM[Remarketing Agent]
+  SP --> OUT[Outcome JSON]
+  SO --> OUT
+  PR --> OUT
+  RM --> OUT
+  </div>
+</section>
+
+<section id="d4" class="diagram">
+  <h2>4. Orchestrator-Workers Pattern</h2>
+  <p class="sub">A coordinator decomposes a multi-domain goal into parallel worker invocations and merges their outcomes.</p>
+  <div class="mermaid">
+flowchart TB
+  G[Goal:<br/>End-of-lease for VIN-002] --> ORC[Orchestrator]
+  ORC --> W1[Remarketing]
+  ORC --> W2[Service Ops]
+  ORC --> W3[Procurement]
+  ORC --> W4[Sales Pricing]
+  W1 --> M[Merge + return]
+  W2 --> M
+  W3 --> M
+  W4 --> M
+  M --> R[OperationsRun]
+  </div>
+</section>
+
+<section id="d5" class="diagram">
+  <h2>5. Parallelization Pattern</h2>
+  <p class="sub">Fleet-wide scan fans out across every flagged vehicle concurrently.</p>
+  <div class="mermaid">
+flowchart LR
+  Fleet[Fleet snapshot] --> Scan[Pattern Analyzer]
+  Scan --> Flag[Flag outliers]
+  Flag --> Pool[ThreadPool fan-out]
+  Pool --> T1[Triage VIN-002]
+  Pool --> T2[Triage VIN-004]
+  Pool --> Tn[... other flagged VINs]
+  T1 --> Agg[Aggregate]
+  T2 --> Agg
+  Tn --> Agg
+  </div>
+</section>
+
+<section id="d6" class="diagram">
+  <h2>6. Prompt-Chaining Pipeline (Lease Return)</h2>
+  <p class="sub">Each stage feeds structured context into the next — remarket → service → procure → price.</p>
+  <div class="mermaid">
+flowchart LR
+  S0[Start:<br/>VIN + context] --> S1[Remarketing<br/>channel + urgency]
+  S1 --> S2[Service Ops<br/>pre-sale inspection]
+  S2 --> S3[Procurement<br/>source recommended parts]
+  S3 --> S4[Sales Pricing<br/>list + personalised offer]
+  S4 --> END[Final pipeline result]
+  </div>
+</section>
+
+<section id="d7" class="diagram">
+  <h2>7. Evaluator-Optimiser Pattern</h2>
+  <p class="sub">A critic evaluates a proposal and loops until acceptance or max iterations.</p>
+  <div class="mermaid">
+flowchart LR
+  P[Proposal<br/>e.g. list price] --> E{Evaluator}
+  E -- accept --> A[Approved plan]
+  E -- refine --> O[Optimiser]
+  O --> P
+  </div>
+</section>
+
+<section id="d8" class="diagram">
+  <h2>8. ReAct Loop (single agent)</h2>
+  <p class="sub">Thought → Action → Observation is repeated until the agent emits a Final.</p>
+  <div class="mermaid">
+sequenceDiagram
+  participant User
+  participant Agent as ReAct Agent
+  participant LLM
+  participant Tool
+  User->>Agent: task + context
+  loop up to max_steps
+    Agent->>LLM: prompt w/ scratchpad
+    LLM-->>Agent: Thought + Action(tool, args)
+    Agent->>Tool: invoke(args)
+    Tool-->>Agent: Observation (JSON)
+    Agent->>Agent: Append trace
+  end
+  Agent->>LLM: ask for Final
+  LLM-->>Agent: Final Answer
+  Agent-->>User: structured outcome + trace
+  </div>
+</section>
+
+<section id="d9" class="diagram">
+  <h2>9. Data Flow</h2>
+  <p class="sub">How signals move between the data layer, analysis layer, agents, and the orchestrator.</p>
+  <div class="mermaid">
+flowchart TB
+  DS[Synthetic Data<br/>fleet / customers / suppliers /<br/>market / auction / telematics]
+  PA[Pattern Analyzer]
+  TR[Tool Registry]
+  AGENTS[Specialist Agents]
+  ORC[Orchestrator]
+  LOG[logs/run.json + dashboard_data.js]
+  UI[dashboard.html]
+  DS --> PA
+  DS --> TR
+  PA --> AGENTS
+  TR --> AGENTS
+  AGENTS --> ORC
+  ORC --> LOG
+  LOG --> UI
+  </div>
+</section>
+
+<section id="d10" class="diagram">
+  <h2>10. Lease-Return End-to-End Sequence</h2>
+  <p class="sub">Full round-trip illustrating how a chained pipeline orchestrates four agents and persists a trace.</p>
+  <div class="mermaid">
+sequenceDiagram
+  participant User
+  participant Ops as OperationsAgenticAI
+  participant RM as Remarketing
+  participant SO as Service Ops
+  participant PR as Procurement
+  participant SP as Sales Pricing
+  participant FS as logs/run.json
+  User->>Ops: lease_return_pipeline(VIN-004)
+  Ops->>RM: assess disposition
+  RM-->>Ops: channel + urgency
+  Ops->>SO: pre-sale inspection
+  SO-->>Ops: urgency + parts_to_preorder
+  Ops->>PR: source recommended parts
+  PR-->>Ops: procurement plan + cost
+  Ops->>SP: set listing price
+  SP-->>Ops: list + offer price
+  Ops->>FS: persist OperationsRun
+  Ops-->>User: structured result
+  </div>
+</section>
+
+</main>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      background: '#0b0f14',
+      primaryColor: '#1f2937',
+      primaryTextColor: '#c9d1d9',
+      primaryBorderColor: '#30363d',
+      lineColor: '#58a6ff',
+      secondaryColor: '#21262d',
+      tertiaryColor: '#161b22'
+    }
+  });
+</script>
+</body>
+</html>

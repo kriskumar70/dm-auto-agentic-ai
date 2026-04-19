@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Operations Agentic AI — Agent Work Viewer</title>
+<script src="dashboard_data.js"></script>
+<style>
+  :root {
+    --bg:#0b1020; --panel:#121a33; --panel2:#182244; --accent:#58a6ff;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --muted:#94a3b8; --text:#e2e8f0;
+    --thought:#a78bfa; --action:#fbbf24; --observation:#4ade80; --final:#58a6ff;
+    --remarketing:#f472b6; --service_ops:#4ade80; --procurement:#fbbf24; --sales_pricing:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+  header{padding:16px 24px;background:linear-gradient(90deg,#1a2656,#0f1736);border-bottom:1px solid #1e2a52;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  header h1{margin:0;font-size:18px;font-weight:600}
+  header .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .layout{display:grid;grid-template-columns:260px 1fr 320px;gap:0;min-height:calc(100vh - 70px)}
+  aside{background:var(--panel);border-right:1px solid #1e2a52;padding:18px;overflow-y:auto;max-height:calc(100vh - 70px);position:sticky;top:70px}
+  aside.right{border-right:0;border-left:1px solid #1e2a52}
+  main{padding:20px 24px;overflow-y:auto}
+  h2{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0 0 10px;font-weight:600}
+  .sidebar-section{margin-bottom:22px}
+  .run-btn{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid #1e2a52;color:var(--text);padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:6px;font-size:12px;transition:all .15s}
+  .run-btn:hover{background:#22305e;border-color:var(--accent)}
+  .run-btn.active{background:#2a3a78;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .run-btn .pattern{color:var(--accent);font-family:ui-monospace,monospace;font-size:10px;margin-bottom:3px}
+  .run-btn .t{font-weight:500;line-height:1.3}
+  .filter-btn{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid #22305e;color:var(--muted);cursor:pointer;font-size:11px;margin-right:4px;margin-bottom:4px;font-family:ui-monospace,monospace}
+  .filter-btn.on{background:var(--accent);color:#0b1020;border-color:var(--accent);font-weight:600}
+  .timeline{background:var(--panel2);border-radius:8px;padding:10px;margin-bottom:18px}
+  .timeline-row{display:flex;align-items:center;margin-bottom:5px;font-size:11px;gap:6px}
+  .timeline-row .name{width:110px;color:var(--muted);font-family:ui-monospace,monospace;font-size:10px}
+  .timeline-row .bar{flex:1;height:6px;border-radius:3px;background:var(--panel)}
+  .timeline-row .fill{height:100%;border-radius:3px}
+  .bar-remarketing .fill{background:var(--remarketing)}
+  .bar-service_ops .fill{background:var(--service_ops)}
+  .bar-procurement .fill{background:var(--procurement)}
+  .bar-sales_pricing .fill{background:var(--sales_pricing)}
+  .agent-card{background:var(--panel);border:1px solid #1e2a52;border-left:4px solid var(--accent);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .agent-card.remarketing{border-left-color:var(--remarketing)}
+  .agent-card.service_ops{border-left-color:var(--service_ops)}
+  .agent-card.procurement{border-left-color:var(--procurement)}
+  .agent-card.sales_pricing{border-left-color:var(--sales_pricing)}
+  .agent-head{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+  .agent-head:hover{background:#182244}
+  .agent-head .name{font-weight:600;font-size:13px}
+  .agent-head .name .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--accent)}
+  .agent-head.remarketing .dot{background:var(--remarketing)}
+  .agent-head.service_ops .dot{background:var(--service_ops)}
+  .agent-head.procurement .dot{background:var(--procurement)}
+  .agent-head.sales_pricing .dot{background:var(--sales_pricing)}
+  .agent-body{padding:0 16px 14px;display:none;border-top:1px solid #1e2a52}
+  .agent-body.open{display:block}
+  .chips{margin:10px 0}
+  .chip{display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;margin-right:4px;margin-bottom:4px;font-family:ui-monospace,monospace;background:#0f1736;border:1px solid #22305e;color:#cbd5e1}
+  .chip.key{color:var(--muted)}
+  .chip.risk-low{background:rgba(74,222,128,.12);color:var(--ok);border-color:rgba(74,222,128,.3)}
+  .chip.risk-mid{background:rgba(251,191,36,.12);color:var(--warn);border-color:rgba(251,191,36,.3)}
+  .chip.risk-high{background:rgba(248,113,113,.12);color:var(--bad);border-color:rgba(248,113,113,.3)}
+  .rationale{font-style:italic;color:#a0b3d6;border-left:2px solid #22305e;padding:6px 10px;margin:8px 0;font-size:12px}
+  .trace{background:#0a0f20;border-radius:8px;padding:12px;margin-top:10px;border:1px solid #1e2a52}
+  .trace h4{margin:0 0 10px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .step{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed #1e2a52;align-items:start}
+  .step:last-child{border-bottom:0}
+  .step-icon{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#0b1020}
+  .step-thought .step-icon{background:var(--thought)}
+  .step-action  .step-icon{background:var(--action)}
+  .step-observation .step-icon{background:var(--observation)}
+  .step-final .step-icon{background:var(--final);color:#fff}
+  .step-content{font-size:12px}
+  .step-kind{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:2px}
+  .step-text{color:#cbd5e1;line-height:1.5;white-space:pre-wrap}
+  .step-json{background:#050a18;border-radius:5px;padding:8px;font-family:ui-monospace,monospace;font-size:11px;color:#9fd1ff;overflow:auto;max-height:180px;margin-top:4px}
+  .step-action-body{background:#1a1400;border-left:2px solid var(--action);padding:6px 8px;border-radius:4px;font-family:ui-monospace,monospace;font-size:11px;color:#fde68a}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #1e2a52}
+  th{color:var(--muted);font-weight:500;font-size:10px;text-transform:uppercase}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .kpi{background:var(--panel2);padding:12px;border-radius:8px}
+  .kpi .num{font-size:22px;font-weight:700;color:var(--accent)}
+  .kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+  details summary{cursor:pointer;color:var(--accent);font-size:11px;margin-top:8px}
+  pre.raw{background:#050a18;border-radius:6px;padding:10px;font-size:10px;color:#cbd5e1;overflow:auto;max-height:400px;margin:8px 0 0}
+  .pattern-header{background:linear-gradient(90deg,rgba(88,166,255,.12),transparent);padding:12px 16px;border-radius:8px;border-left:3px solid var(--accent);margin-bottom:14px}
+  .pattern-header .pat-name{font-family:ui-monospace,monospace;font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
+  .pattern-header .pat-task{font-size:14px;font-weight:500;margin-top:3px}
+  .flow-viz{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap;font-size:11px}
+  .flow-node{padding:5px 10px;background:#0f1736;border:1px solid #22305e;border-radius:6px;font-family:ui-monospace,monospace;font-size:11px}
+  .flow-arrow{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Operations Agentic AI — Agent Work Viewer</h1>
+    <div class="sub">Inspect every Thought → Action → Observation an agent produced.</div>
+  </div>
+  <div class="sub" id="header-stats"></div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT: run selector + filters -->
+  <aside>
+    <div class="sidebar-section">
+      <h2>Workflow runs</h2>
+      <div id="run-list"></div>
+    </div>
+    <div class="sidebar-section">
+      <h2>Filter by agent</h2>
+      <div id="agent-filters"></div>
+    </div>
+    <div class="sidebar-section">
+      <h2>Filter by step kind</h2>
+      <div id="kind-filters"></div>
+    </div>
+  </aside>
+
+  <!-- MIDDLE: active run with agent cards & traces -->
+  <main id="main"></main>
+
+  <!-- RIGHT: fleet anomalies + raw -->
+  <aside class="right">
+    <div class="sidebar-section">
+      <h2>Fleet anomaly scan</h2>
+      <div id="anomaly-panel"></div>
+    </div>
+    <div class="sidebar-section">
+      <h2>Pattern legend</h2>
+      <div style="font-size:11px;line-height:1.8">
+        <div><span class="chip" style="background:var(--thought);color:#0b1020">THOUGHT</span> LLM reasoning</div>
+        <div><span class="chip" style="background:var(--action);color:#0b1020">ACTION</span> Tool call with args</div>
+        <div><span class="chip" style="background:var(--observation);color:#0b1020">OBSERVATION</span> Tool result (grounded)</div>
+        <div><span class="chip" style="background:var(--final);color:#fff">FINAL</span> Synthesised answer</div>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <h2>Raw run log</h2>
+      <details>
+        <summary>Expand JSON</summary>
+        <pre class="raw" id="raw-json"></pre>
+      </details>
+    </div>
+  </aside>
+</div>
+
+<script>
+const data = window.RUN_DATA || [];
+const state = {
+  activeRun: 0,
+  agentFilter: new Set(['remarketing','service_ops','procurement','sales_pricing']),
+  kindFilter: new Set(['thought','action','observation','final']),
+};
+
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; };
+const riskClass = v => v>=0.6?'risk-high':v>=0.3?'risk-mid':'risk-low';
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const prettyJson = v => {
+  try { return JSON.stringify(v, null, 2); } catch(e){ return String(v); }
+};
+
+function renderHeaderStats(){
+  const total = data.reduce((n,r)=>n + (r.outcomes||[]).length, 0);
+  const traced = data.reduce((n,r)=>n + (r.outcomes||[]).filter(o=>o.trace&&o.trace.length).length, 0);
+  document.getElementById('header-stats').innerHTML =
+    `<b>${data.length}</b> workflow runs · <b>${total}</b> agent invocations · <b>${traced}</b> traced`;
+}
+
+function renderRunList(){
+  const root = document.getElementById('run-list'); root.innerHTML='';
+  data.forEach((r,i)=>{
+    const b = el('button','run-btn'+(i===state.activeRun?' active':''));
+    b.innerHTML = `<div class="pattern">${r.pattern}</div><div class="t">${esc(r.task).slice(0,70)}${r.task.length>70?'…':''}</div>`;
+    b.onclick = ()=>{ state.activeRun=i; renderAll(); };
+    root.appendChild(b);
+  });
+}
+
+function renderFilters(){
+  const agents = ['remarketing','service_ops','procurement','sales_pricing'];
+  const kinds = ['thought','action','observation','final'];
+  const af = document.getElementById('agent-filters'); af.innerHTML='';
+  agents.forEach(a=>{
+    const b = el('button','filter-btn'+(state.agentFilter.has(a)?' on':''), a);
+    b.onclick = ()=>{ state.agentFilter.has(a)?state.agentFilter.delete(a):state.agentFilter.add(a); renderAll(); };
+    af.appendChild(b);
+  });
+  const kf = document.getElementById('kind-filters'); kf.innerHTML='';
+  kinds.forEach(k=>{
+    const b = el('button','filter-btn'+(state.kindFilter.has(k)?' on':''), k);
+    b.onclick = ()=>{ state.kindFilter.has(k)?state.kindFilter.delete(k):state.kindFilter.add(k); renderAll(); };
+    kf.appendChild(b);
+  });
+}
+
+function renderTimeline(run){
+  const outs = (run.outcomes||[]).filter(o=>o.trace);
+  if(!outs.length) return null;
+  const allTs = outs.flatMap(o=>o.trace.map(s=>s.ts));
+  const t0 = Math.min(...allTs), t1 = Math.max(...allTs), span = Math.max(1, t1-t0);
+  const wrap = el('div','timeline');
+  wrap.appendChild(el('div',null,'<h2 style="margin:0 0 8px">Execution timeline</h2>'));
+  outs.forEach(o=>{
+    const mn = Math.min(...o.trace.map(s=>s.ts));
+    const mx = Math.max(...o.trace.map(s=>s.ts));
+    const left = ((mn-t0)/span)*100, width = Math.max(2, ((mx-mn)/span)*100);
+    const row = el('div','timeline-row');
+    row.innerHTML = `<div class="name">${o.agent}</div>
+      <div class="bar bar-${o.agent}"><div class="fill" style="margin-left:${left}%;width:${width}%"></div></div>`;
+    wrap.appendChild(row);
+  });
+  return wrap;
+}
+
+function renderTrace(trace){
+  const box = el('div','trace');
+  box.appendChild(el('h4',null,'ReAct trace'));
+  trace.forEach((s,i)=>{
+    if(!state.kindFilter.has(s.kind)) return;
+    const letter = s.kind[0].toUpperCase();
+    const row = el('div', `step step-${s.kind}`);
+    const icon = el('div','step-icon',letter);
+    const content = el('div','step-content');
+    const label = el('div','step-kind', `${i+1}. ${s.kind}`);
+    content.appendChild(label);
+    if(s.kind==='action'){
+      const body = el('div','step-action-body', `→ ${esc(s.content.tool)}(${esc(prettyJson(s.content.args))})`);
+      content.appendChild(body);
+    } else if(s.kind==='observation'){
+      const pre = el('pre','step-json', esc(prettyJson(s.content)));
+      content.appendChild(pre);
+    } else {
+      const t = el('div','step-text', esc(s.content||''));
+      content.appendChild(t);
+    }
+    row.appendChild(icon); row.appendChild(content);
+    box.appendChild(row);
+  });
+  return box;
+}
+
+function renderAgentCard(o, idx, alwaysOpen=false){
+  if(o.agent && !state.agentFilter.has(o.agent)) return null;
+  const card = el('div', `agent-card ${o.agent||''}`);
+  const head = el('div', `agent-head ${o.agent||''}`);
+  const keyMetrics = [];
+  ['recommended_channel','urgency','list_price_usd','personalised_offer_usd',
+   'driving_style','driver_risk_applied','driver_risk_score','driving_risk',
+   'proposed_slot','estimated_total_usd'].forEach(k=>{
+    if(o[k]!=null) keyMetrics.push(`${k}=${o[k]}`);
+  });
+  head.innerHTML = `<div class="name"><span class="dot"></span>${esc(o.agent||'agent')}</div>
+    <div class="sub" style="color:var(--muted);font-size:11px">trace ${o.trace?o.trace.length:0} steps</div>`;
+  const body = el('div','agent-body'+(alwaysOpen?' open':''));
+
+  if(keyMetrics.length){
+    const chips = el('div','chips');
+    keyMetrics.forEach(s=>{
+      const [k,v] = s.split('='); const cls = k.includes('risk') ? riskClass(parseFloat(v)) : '';
+      chips.appendChild(el('span','chip '+cls, `${k}=${esc(v)}`));
+    });
+    body.appendChild(chips);
+  }
+  if(o.rationale) body.appendChild(el('div','rationale','"'+esc(o.rationale)+'"'));
+
+  if(o.procurement_plan){
+    const tbl = el('table');
+    tbl.innerHTML = '<thead><tr><th>Part</th><th>Supplier</th><th>USD</th><th>Lead d</th></tr></thead>';
+    const tb = el('tbody');
+    o.procurement_plan.forEach(p=>{
+      const tr=el('tr');
+      tr.innerHTML = `<td>${esc(p.part)}</td><td>${esc(p.supplier||'—')}</td><td>${p.unit_price_usd||'—'}</td><td>${p.lead_time_days||'—'}</td>`;
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb); body.appendChild(tbl);
+  }
+  if(o.parts_to_preorder && o.parts_to_preorder.length){
+    const d = el('div','chips');
+    o.parts_to_preorder.forEach(p=>d.appendChild(el('span','chip',p)));
+    body.appendChild(d);
+  }
+
+  if(o.trace && o.trace.length) body.appendChild(renderTrace(o.trace));
+
+  head.onclick = ()=>body.classList.toggle('open');
+  card.appendChild(head); card.appendChild(body);
+  return card;
+}
+
+function renderMain(){
+  const main = document.getElementById('main'); main.innerHTML='';
+  const run = data[state.activeRun]; if(!run) return;
+
+  const outs = run.outcomes||[];
+  const kpi = el('div','kpi-row');
+  const thoughtCount = outs.reduce((n,o)=>n+(o.trace||[]).filter(s=>s.kind==='thought').length,0);
+  const actionCount = outs.reduce((n,o)=>n+(o.trace||[]).filter(s=>s.kind==='action').length,0);
+  const obsCount = outs.reduce((n,o)=>n+(o.trace||[]).filter(s=>s.kind==='observation').length,0);
+  [['Agents',outs.length],['Thoughts',thoughtCount],['Actions',actionCount],['Observations',obsCount]]
+    .forEach(([l,v])=>{
+      const k=el('div','kpi'); k.innerHTML=`<div class="num">${v}</div><div class="lbl">${l}</div>`; kpi.appendChild(k);
+    });
+  main.appendChild(kpi);
+
+  const h = el('div','pattern-header');
+  h.innerHTML = `<div class="pat-name">${esc(run.pattern)}</div><div class="pat-task">${esc(run.task)}</div>`;
+  const flow = el('div','flow-viz');
+  flow.appendChild(el('span','flow-node','OPERATIONS'));
+  outs.forEach(o=>{ flow.appendChild(el('span','flow-arrow','→')); flow.appendChild(el('span','flow-node',o.agent||'?')); });
+  h.appendChild(flow);
+  main.appendChild(h);
+
+  const tl = renderTimeline(run); if(tl) main.appendChild(tl);
+
+  outs.forEach((o,i)=>{ const card = renderAgentCard(o,i,i===0); if(card) main.appendChild(card); });
+}
+
+function renderAnomalies(){
+  const pan = document.getElementById('anomaly-panel'); pan.innerHTML='';
+  const run = data.find(r=>r.pattern==='parallelization');
+  if(!run || !run.anomalies) { pan.innerHTML='<div style="color:var(--muted);font-size:11px">No scan in this run.</div>'; return; }
+  const t = el('table');
+  t.innerHTML='<thead><tr><th>Vehicle</th><th>Risk</th><th>Style</th></tr></thead>';
+  const tb = el('tbody');
+  run.anomalies.forEach(a=>{
+    const tr=el('tr');
+    tr.innerHTML=`<td>${a.vehicle_id}</td>
+      <td><span class="chip ${riskClass(a.risk_score)}">${a.risk_score}</span></td>
+      <td>${a.driving_style}</td>`;
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); pan.appendChild(t);
+
+  const pref = el('div'); pref.style.marginTop='10px';
+  run.anomalies.forEach(a=>{
+    const p = a.preference_alignment||{};
+    const d = (p.over_preference_pct||0);
+    const cls = Math.abs(d)>25?'risk-high':Math.abs(d)>10?'risk-mid':'risk-low';
+    const row = el('div');
+    row.style.fontSize='11px'; row.style.marginBottom='6px';
+    row.innerHTML = `<b>${a.vehicle_id}</b> · ${esc(a.customer_id)} · obs ${p.annual_km_observed_est||'?'} vs pref ${p.annual_km_preferred||'?'} <span class="chip ${cls}">${d}%</span>`;
+    pref.appendChild(row);
+  });
+  pan.appendChild(pref);
+}
+
+function renderRaw(){
+  document.getElementById('raw-json').textContent = prettyJson(data);
+}
+
+function renderAll(){
+  renderHeaderStats();
+  renderRunList();
+  renderFilters();
+  renderMain();
+  renderAnomalies();
+  renderRaw();
+}
+
+renderAll();
+</script>
+</body>
+</html>
